@@ -1,0 +1,11 @@
+timeout = "1200s"
+# overridden at build time by the GitHub Pages workflow
+baseURL = 'https://costuff.github.io/'
+title = 'Costas'
+# don't touch this (theme requirement)
+disableKinds = ["section", "taxonomy", "term", "home"]
+enableRobotsTXT = true
+
+[module]
+[[module.imports]]
+path = "github.com/Sped0n/bridget/v2"
