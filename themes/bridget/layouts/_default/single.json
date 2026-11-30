@@ -1,0 +1,32 @@
+{{- $context := . -}}
+{{- $params := .Page.Params | merge .Site.Params.Page -}}
+
+{{- with partial "function/getImageSlice.html" .  -}}
+  {{- $index := len . -}}
+  {{- $context.Scratch.Add "img" slice -}}
+  {{- range sort . "Name" "desc" -}}
+    {{- $renditions := partial "function/resizeGalleryImage.html" . -}}
+    {{- $index = sub $index 1 -}}
+    {{- $alt := .Name -}}
+    {{- with $params.unifiedAlt -}}
+      {{- $alt = . -}}
+    {{- end -}}
+    {{- $lores := $renditions.Thumbnail -}}
+    {{- $hires := $renditions.Full -}}
+    {{- $context.Scratch.Add "img" (dict
+      "index" (int $index)
+      "alt" (string $alt)
+      "loUrl" (string $lores.RelPermalink)
+      "loImgH" (int $lores.Height)
+      "loImgW" (int $lores.Width)
+      "hiUrl" (string $hires.RelPermalink)
+      "hiImgH" (int $hires.Height)
+      "hiImgW" (int $hires.Width)
+      "exif" (string (partial "function/exifLine.html" .))
+      )
+    -}}
+  {{- end -}}
+    {{ $context.Scratch.Get "img" | jsonify }}
+{{- else -}}
+[]
+{{- end -}}

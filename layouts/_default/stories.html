@@ -1,0 +1,30 @@
+{{- define "main" -}}
+  <div class="container" data-next="{{- site.Params.labels.next -}}" data-prev="{{- site.Params.labels.prev -}}" data-close="{{- site.Params.labels.close -}}" data-loading="{{- site.Params.labels.loading -}}">
+    <article class="listing">
+      {{- with .Content -}}
+        <div class="intro">{{- . -}}</div>
+      {{- end -}}
+      {{- $section := .Params.listSection | default "writing" -}}
+      <ul class="entries">
+        {{- range (where site.RegularPages "Section" $section).ByDate.Reverse -}}
+          <li>
+            <a href="{{- .RelPermalink -}}">
+              {{- with .Resources.GetMatch (.Params.cover | default "*.jpg") -}}
+                {{- $thumb := .Resize "600x webp q70" -}}
+                <img src="{{- $thumb.RelPermalink -}}" width="{{- $thumb.Width -}}" height="{{- $thumb.Height -}}" alt="" loading="lazy" />
+              {{- end -}}
+              <span class="entryTitle">{{- .Title -}}</span>
+              <span class="entryMeta">{{- .Date | time.Format "January 2006" -}}{{- with .Params.place -}}, {{ . -}}{{- end -}}</span>
+              {{- with .Description -}}
+                <span class="entrySummary">{{- . -}}</span>
+              {{- end -}}
+            </a>
+          </li>
+        {{- else -}}
+          <li class="empty">Soon.</li>
+        {{- end -}}
+      </ul>
+    </article>
+    {{- partial "nav.html" . -}}
+  </div>
+{{- end -}}

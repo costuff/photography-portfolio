@@ -1,0 +1,16 @@
+{{- $context := . -}}
+{{- $Path := "" -}}
+{{- $params := .Page.Params | merge .Site.Params.Page -}}
+
+{{- with partial "function/currentMenuItem.html" . -}}
+  {{- $Path = .Identifier -}}
+{{- end -}}
+
+{{- /* Pages outside the main menu (stories, essays) have no gallery. */ -}}
+{{- $images := slice -}}
+{{- with $Path -}}
+  {{- with site.GetPage . -}}
+    {{- $images = .Resources.ByType "image" -}}
+  {{- end -}}
+{{- end -}}
+{{- return $images -}}

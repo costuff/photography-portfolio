@@ -1,0 +1,6 @@
+{{- /* {{< photo src="01.jpg" caption="Optional text" >}} : a photograph from this story's folder. */ -}}
+{{- with .Page.Resources.Get (.Get "src") -}}
+  {{- partial "figure.html" (dict "image" . "text" ($.Get "caption")) -}}
+{{- else -}}
+  {{- errorf "photo shortcode: %q not found next to %s" (.Get "src") .Page.File.Path -}}
+{{- end -}}

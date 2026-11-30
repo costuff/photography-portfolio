@@ -1,0 +1,33 @@
+{{- /* Visual story: a sequence of photographs, each with an optional line of text. */ -}}
+{{- define "main" -}}
+  <div class="container" data-next="{{- site.Params.labels.next -}}" data-prev="{{- site.Params.labels.prev -}}" data-close="{{- site.Params.labels.close -}}" data-loading="{{- site.Params.labels.loading -}}">
+    <article class="series">
+      <header>
+        <h1>{{- .Title -}}</h1>
+        <p class="entryMeta">{{- .Date | time.Format "January 2006" -}}{{- with .Params.place -}}, {{ . -}}{{- end -}}</p>
+        {{- .Content -}}
+      </header>
+      {{- $page := . -}}
+      {{- $frames := .Params.frames -}}
+      {{- if not $frames -}}
+        {{- $frames = slice -}}
+        {{- range sort (.Resources.ByType "image") "Name" -}}
+          {{- $frames = $frames | append (dict "src" .Name) -}}
+        {{- end -}}
+      {{- end -}}
+      {{- range $frame := $frames -}}
+        {{- $src := index $frame "src" | default "" -}}
+        {{- $text := index $frame "text" | default "" -}}
+        {{- with and $src ($page.Resources.Get $src) -}}
+          {{- partial "figure.html" (dict "image" . "text" $text) -}}
+        {{- else -}}
+          {{- with $text -}}
+            <p class="interlude">{{- . | markdownify -}}</p>
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- partial "back.html" . -}}
+    </article>
+    {{- partial "nav.html" . -}}
+  </div>
+{{- end -}}

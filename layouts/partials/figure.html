@@ -1,0 +1,24 @@
+{{- $img := .image -}}
+{{- if ne site.Params.autoOrient false -}}
+  {{- $img = $img | images.Filter (images.AutoOrient) -}}
+{{- end -}}
+{{- $small := $img.Resize "1000x webp q75" -}}
+{{- $large := $img.Resize "2000x webp q75" -}}
+{{- $exif := partial "function/exifLine.html" .image -}}
+<figure>
+  <img
+    src="{{- $large.RelPermalink -}}"
+    srcset="{{- $small.RelPermalink }} 1000w, {{ $large.RelPermalink }} 2000w"
+    sizes="(min-width: 1024px) 70vw, 100vw"
+    width="{{- $large.Width -}}"
+    height="{{- $large.Height -}}"
+    alt="{{- .text | default "" | plainify -}}"
+    loading="lazy"
+  />
+  {{- if or .text $exif -}}
+    <figcaption>
+      {{- with .text -}}<span class="caption">{{- . | markdownify -}}</span>{{- end -}}
+      {{- with $exif -}}<span class="exif">{{- . -}}</span>{{- end -}}
+    </figcaption>
+  {{- end -}}
+</figure>

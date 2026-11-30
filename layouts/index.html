@@ -1,0 +1,12 @@
+{{- /* The theme has no home page: send visitors to the first menu item. */ -}}
+{{- $first := index site.Menus.main 0 -}}
+<!doctype html>
+<html lang="{{- site.LanguageCode -}}">
+  <head>
+    <meta charset="utf-8" />
+    <title>{{- site.Title -}}</title>
+    <link rel="canonical" href="{{- $first.URL | absURL -}}" />
+    <meta http-equiv="refresh" content="0; url={{- $first.URL | relURL -}}" />
+  </head>
+  <body></body>
+</html>

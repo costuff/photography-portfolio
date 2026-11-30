@@ -1,0 +1,13 @@
+{{- define "main" -}}
+  <div class="container" data-next="{{- site.Params.labels.next -}}" data-prev="{{- site.Params.labels.prev -}}" data-close="{{- site.Params.labels.close -}}" data-loading="{{- site.Params.labels.loading -}}">
+    <article class="story">
+      <header>
+        <h1>{{- .Title -}}</h1>
+        <p class="entryMeta">{{- .Date | time.Format "2 January 2006" -}}{{- with .Params.place -}}, {{ . -}}{{- end -}}</p>
+      </header>
+      {{- .Content -}}
+      {{- partial "back.html" . -}}
+    </article>
+    {{- partial "nav.html" . -}}
+  </div>
+{{- end -}}

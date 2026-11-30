@@ -1,11 +1,13 @@
 timeout = "1200s"
-# overridden at build time by the GitHub Pages workflow
-baseURL = 'https://costuff.github.io/'
+baseURL = 'https://costuff.work/'
 title = 'Costas'
-# don't touch this (theme requirement)
-disableKinds = ["section", "taxonomy", "term", "home"]
+languageCode = 'en'
+# don't touch this (theme requirement); home is re-enabled only as a redirect, see layouts/index.html
+disableKinds = ["section", "taxonomy", "term"]
 enableRobotsTXT = true
 
+# The theme lives in themes/bridget (customised: EXIF, stories, visual stories)
 [module]
+replacements = "github.com/Sped0n/bridget/v2 -> bridget"
 [[module.imports]]
 path = "github.com/Sped0n/bridget/v2"

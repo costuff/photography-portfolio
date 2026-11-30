@@ -1,0 +1,38 @@
+{{- /* Title */ -}}
+{{- $page_title := "" -}}
+{{- with partial "function/currentMenuItem.html" . -}}
+  {{- $page_title = printf "%s" site.Title | printf "%s%s" " | " | printf "%s%s" .Title | printf "%s" -}}
+{{- end -}}
+{{- /* Stories and visual stories are not menu items: use their own title. */ -}}
+{{- if and .Title (strings.HasPrefix $page_title "404 | ") -}}
+  {{- $page_title = printf "%s | %s" .Title site.Title -}}
+{{- end -}}
+{{- $description := .Description | default site.Params.description -}}
+<title>{{- $page_title -}}</title>
+
+{{- /* Basic */ -}}
+<meta name="Description" content="{{- $description -}}" />
+<meta name="application-name" content="{{- $page_title -}}" />
+<meta name="apple-mobile-web-app-title" content="{{- $page_title -}}" />
+
+{{- /* Opengraph */ -}}
+<meta property="og:title" content="{{- $page_title -}}" />
+<meta name="twitter:title" content="{{- $page_title -}}" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="{{- .Permalink -}}" />
+<meta property="og:description" content="{{- $description -}}" />
+<meta name="twitter:description" content="{{- $description -}}" />
+
+{{- /* Share preview image: the cover, else the first photo of the page */ -}}
+{{- $ogSource := .Resources.GetMatch (.Params.cover | default "") -}}
+{{- range first 1 (sort (.Resources.ByType "image") "Name") -}}
+  {{- $ogSource = $ogSource | default . -}}
+{{- end -}}
+{{- with $ogSource -}}
+  {{- $og := .Resize "1200x jpg q80" -}}
+  <meta property="og:image" content="{{- $og.Permalink -}}" />
+  <meta name="twitter:card" content="summary_large_image" />
+{{- end -}}
+
+{{- /* Generator */ -}}
+{{- hugo.Generator -}}

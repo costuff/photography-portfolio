@@ -1,0 +1,23 @@
+{{- range resources.Match "bundled/js/**" -}}
+  {{- .Publish -}}
+{{- end -}}
+
+{{- partial "plugin/style.html" (dict "Source" "bundled/css/style.css" "Template" "bundled/css/style.css" "Inline" true "Context" .) -}}
+
+
+<link rel="preload" href="{{- "lib/fonts/fw.woff2" | relURL -}}" as="font" crossorigin />
+<link rel="preload" href="{{- "lib/fonts/GeistVF.woff2" | relURL -}}" as="font" crossorigin />
+
+<script data-base="{{ "bundled/" | relURL }}">
+  {{- (resources.Get "bundled/entry-loader.js").Content | safeJS -}}
+</script>
+
+{{- $galleryOutput := .OutputFormats.Get "JSON" -}}
+{{- if and .IsPage $galleryOutput -}}
+  {{- with partial "function/getImageSlice.html" . -}}
+    {{- /* Match the image with index 0 in single.json. */ -}}
+    {{- $firstImage := index (sort . "Name" "desc") (sub (len .) 1) -}}
+    {{- $renditions := partial "function/resizeGalleryImage.html" $firstImage -}}
+    <link rel="preload" as="image" fetchpriority="high" href="{{ $renditions.Thumbnail.RelPermalink }}" />
+  {{- end -}}
+{{- end -}}

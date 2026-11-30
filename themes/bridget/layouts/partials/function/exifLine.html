@@ -1,0 +1,28 @@
+{{- /* Short camera settings line for an image resource, e.g. "ISO 400 · f/2.8 · 1/250s · 28mm". */ -}}
+{{- $parts := slice -}}
+{{- with .Exif -}}
+  {{- with .Tags -}}
+    {{- with .ISO -}}
+      {{- $parts = $parts | append (printf "ISO %v" .) -}}
+    {{- end -}}
+    {{- with .FNumber -}}
+      {{- $parts = $parts | append (printf "f/%s" (strings.TrimSuffix ".0" (printf "%.1f" (float .)))) -}}
+    {{- end -}}
+    {{- with .ExposureTime -}}
+      {{- $t := float . -}}
+      {{- if ge $t 0.5 -}}
+        {{- $parts = $parts | append (printf "%ss" (strings.TrimSuffix ".0" (printf "%.1f" $t))) -}}
+      {{- else if gt $t 0 -}}
+        {{- $parts = $parts | append (printf "1/%ds" (int (math.Round (div 1.0 $t)))) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with .FocalLengthIn35mmFormat -}}
+      {{- $parts = $parts | append (printf "%dmm" (int (float .))) -}}
+    {{- else -}}
+      {{- with .FocalLength -}}
+        {{- $parts = $parts | append (printf "%smm" (strings.TrimSuffix ".0" (printf "%.1f" (float .)))) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return (delimit $parts " · ") -}}

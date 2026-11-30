@@ -1,0 +1,173 @@
+@use '_core/mixins' as *;
+
+// Pages without a gallery have nothing to count or tune.
+.container:not([data-gallery-url]) nav {
+  .threshold,
+  .index {
+    visibility: hidden;
+  }
+}
+
+article.listing,
+article.story,
+article.series {
+  max-width: 42em;
+  margin: 0 auto;
+  padding-bottom: calc(var(--nav-height) * 3);
+  user-select: text;
+  line-height: 1.5;
+
+  h1 {
+    font-size: 1.6em;
+    font-weight: bold;
+    margin: 2rem 0 0.4rem;
+    line-height: 1.2;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  blockquote {
+    border-left: 2px solid black;
+    padding-left: 1em;
+    margin: 1.5em 0;
+    font-style: italic;
+  }
+}
+
+.entryMeta,
+figcaption .exif,
+.back {
+  font-size: 0.8em;
+  opacity: 0.6;
+}
+
+.entryMeta {
+  margin-bottom: 2rem;
+}
+
+article.story > p,
+article.story > h2,
+article.story > h3 {
+  max-width: 34em;
+}
+
+figure {
+  margin: 2.5rem 0;
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #f2f2f2;
+  }
+
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25em 1em;
+    margin-top: 0.5em;
+    font-size: 0.9em;
+  }
+}
+
+article.series {
+  max-width: 64em;
+
+  figure {
+    margin: 0 0 6rem;
+    @include min-width('laptop') {
+      margin-bottom: 9rem;
+    }
+  }
+
+  .interlude {
+    max-width: 30em;
+    margin: 0 auto 6rem;
+    font-size: 1.15em;
+  }
+}
+
+.entries {
+  list-style: none;
+  display: grid;
+  gap: 3rem 1.5rem;
+  grid-template-columns: 1fr;
+  @include min-width('tablet') {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3em;
+    text-decoration: none;
+  }
+
+  img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    margin-bottom: 0.4em;
+    background: #f2f2f2;
+  }
+
+  .entryTitle {
+    font-weight: bold;
+    text-decoration: underline;
+  }
+
+  .entryMeta {
+    margin: 0;
+  }
+}
+
+.intro {
+  margin: 2rem 0;
+  max-width: 34em;
+}
+
+.contactLinks {
+  list-style: none;
+  li {
+    margin-bottom: 0.4em;
+  }
+}
+
+article table {
+  border-collapse: collapse;
+  margin: 1em 0 2em;
+  td,
+  th {
+    text-align: left;
+    padding: 0.25em 1.5em 0.25em 0;
+    border-bottom: 1px solid #e5e5e5;
+  }
+}
+
+// six menu items do not fit a phone: let the links scroll sideways
+html:not([data-layout='desktop']) nav {
+  gap: 1em;
+
+  .navArtist {
+    flex-shrink: 0;
+  }
+
+  .links {
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+
+article.story a,
+.intro a {
+  text-decoration: underline;
+}

@@ -1,0 +1,9 @@
+{{- /* Link back to the menu page that lists this kind of entry. */ -}}
+{{- range site.Menus.main -}}
+  {{- $menu := . -}}
+  {{- with .Page -}}
+    {{- if and $.Section (eq (.Params.listSection | default "") $.Section) -}}
+      <p class="back"><a href="{{- .RelPermalink -}}">&larr; {{ $menu.Title -}}</a></p>
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

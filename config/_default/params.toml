@@ -77,3 +77,8 @@ no_cookie = true
 do_not_track = true
 # token(optional), more info on https://splitbee.io/docs/embed-the-script
 data_token = ""
+
+# contact details shown on the Contact page
+[contact]
+email = "hello@costuff.work" # TODO: put your real address here
+instagram = "costuff" # TODO: your Instagram handle, without @

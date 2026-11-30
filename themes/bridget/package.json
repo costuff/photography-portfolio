@@ -1,0 +1,61 @@
+{
+  "name": "bridget",
+  "version": "v1.0.0",
+  "private": true,
+  "description": "bridget theme source file",
+  "keywords": [
+    "hugo",
+    "photography",
+    "sass",
+    "theme",
+    "typescript"
+  ],
+  "homepage": "https://github.com/Sped0n/bridget#readme",
+  "bugs": {
+    "url": "https://github.com/Sped0n/bridget/issues"
+  },
+  "license": "MIT",
+  "author": "spedon",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sped0n/bridget.git"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "scripts": {
+    "vite": "DISABLE_WATCH=1 vite build",
+    "lint": "oxlint --deny-warnings --disable-nested-config",
+    "lint:fix": "oxlint --fix --disable-nested-config",
+    "format": "oxfmt --write --disable-nested-config . && node format-hugo.mjs --write",
+    "format:check": "oxfmt --check --disable-nested-config . && node format-hugo.mjs --check",
+    "check:types": "tsc --noEmit",
+    "check": "run-s lint format:check check:types",
+    "dev": "run-p vite:dev hugo:dev",
+    "build": "run-s vite:build hugo:build",
+    "server": "run-p vite:server hugo:server",
+    "vite:build": "DISABLE_WATCH=1 vite build",
+    "vite:server": "vite build",
+    "vite:dev": "vite build --mode development --minify false",
+    "hugo:build": "hugo --logLevel info --source=exampleSite --minify",
+    "hugo:preview": "hugo --logLevel info --source=exampleSite -D",
+    "hugo:dev": "hugo server --source=exampleSite -D --disableFastRender --watch --logLevel info",
+    "hugo:server": "hugo server --source=exampleSite --disableFastRender --renderToMemory -e production --watch --logLevel info"
+  },
+  "dependencies": {
+    "@solidjs/web": "2.0.3",
+    "gsap": "^3.15.1",
+    "solid-js": "2.0.3"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "@types/node": "^26.6.6",
+    "npm-run-all2": "^9.1.0",
+    "oxfmt": "0.79.0",
+    "oxlint": "1.94.0",
+    "oxlint-tsgolint": "7.0.2007",
+    "sass-embedded": "^1.108.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
+  },
+  "packageManager": "pnpm@11.27.0"
+}
