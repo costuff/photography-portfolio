@@ -323,8 +323,13 @@ def parse_listing(text, base):
 
 
 def cmd_smb_sync(share, folder, copy, settle):
-    res = smbclient(share, folder, ["recurse ON", "ls"])
-    if res.returncode != 0 or "NT_STATUS_" in res.stdout + res.stderr:
+    for attempt in range(3):  # a sleeping disk or a busy network can time out once
+        res = smbclient(share, folder, ["recurse ON", "ls"])
+        failed = res.returncode != 0 or "NT_STATUS_" in res.stdout + res.stderr
+        if not failed or "NOT_FOUND" in res.stdout + res.stderr:
+            break
+        time.sleep(10)
+    if failed:
         print((res.stderr or res.stdout).strip().splitlines()[-1:], file=sys.stderr)
         sys.exit(11)
     remote = parse_listing(res.stdout, folder)
