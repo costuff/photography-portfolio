@@ -23,12 +23,16 @@ fi
 mkdir -p /mnt/exthdd
 install -m 644 mnt-exthdd.mount mnt-exthdd.automount /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now mnt-exthdd.automount
+# start clean, so changed mount options take effect
+umount /mnt/exthdd 2>/dev/null || true
+systemctl reset-failed mnt-exthdd.mount 2>/dev/null || true
+systemctl enable mnt-exthdd.automount
+systemctl restart mnt-exthdd.automount
 
 if ! timeout 40 ls /mnt/exthdd/Photography/Website >/dev/null; then
   echo "Could not open Photography/Website on the drive. Check that the Mac mini is on,"
   echo "the drive is connected and shared as ExtHDD-8TB with guest access."
-  echo "Details: journalctl -u mnt-exthdd.mount"
+  echo "Details: journalctl -u mnt-exthdd.mount, or try: sudo ./test-mount.sh"
   exit 1
 fi
 echo "Drive connected: $(ls /mnt/exthdd/Photography/Website | wc -l) items in Photography/Website."
