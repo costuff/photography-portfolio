@@ -84,8 +84,9 @@ share `ExtHDD-8TB`, φάκελος `Photography/Website`. Το Pi τον δια�
 
 ```
 Photography/Website/
-  galleries/Greece/01.jpg, 02.jpg …     ένα gallery ανά φάκελο, μπαίνει στο μενού
-  galleries/Greece/gallery.md           προαιρετικό: title, weight (σειρά στο μενού), κείμενο
+  Greece/01.jpg, 02.jpg …               κάθε φάκελος με φωτογραφίες γίνεται gallery στο μενού
+  Greece/gallery.md                     προαιρετικό: title, weight (σειρά στο μενού), κείμενο
+  01.jpg …                              φωτογραφίες σκέτες στο Website/ → gallery «Photos»
   stories/nychterini-volta/story.md     κείμενο + οι φωτογραφίες του στον ίδιο φάκελο
   visual/sunday-market/story.md         visual story + τα καρέ του
   _drafts/                              δεν δημοσιεύεται ποτέ

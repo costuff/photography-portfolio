@@ -15,8 +15,9 @@ Used by update-site.sh on the Raspberry Pi. Standard library only.
 
 Drive layout (everything is optional):
 
-  galleries/<Name>/01.jpg ...          one gallery per folder, shown in the menu
-  galleries/<Name>/gallery.md          optional: title, weight (menu order), text
+  <Name>/01.jpg ...                    one gallery per folder, shown in the menu
+                                       (galleries/<Name>/ works too; loose photos -> "Photos")
+  <Name>/gallery.md                    optional: title, weight (menu order), text
   stories/<name>/story.md + photos     texts (the Stories page)
   visual/<name>/story.md + photos      visual stories (the Visual page)
   _drafts/                             never published
@@ -111,7 +112,7 @@ def link_or_copy(src, dst):
         shutil.copy2(src, dst)
 
 
-def copy_media(src_dir, dst_dir, skip=()):
+def copy_media(src_dir, dst_dir, skip=(), images_only=False):
     """Copies every visible file of src_dir (not subfolders). Image extensions become lower case."""
     count = 0
     for f in sorted(os.listdir(src_dir)):
@@ -119,6 +120,8 @@ def copy_media(src_dir, dst_dir, skip=()):
         if not visible(f) or f in skip or not os.path.isfile(src):
             continue
         stem, ext = os.path.splitext(f)
+        if images_only and ext.lower() not in IMAGE_EXT:
+            continue
         if ext.lower() in IMAGE_EXT:
             f = stem + ext.lower()
             count += 1
@@ -158,19 +161,49 @@ def menu_pages(content):
     return pages
 
 
+RESERVED = {"stories", "visual", "galleries", "writing", "series", "about", "contact"}
+
+
+def pretty(name):
+    """Folder name -> menu title: "balcony" -> "Balcony", "night-walk" -> "Night walk"."""
+    title = re.sub(r"[-_]+", " ", unicodedata.normalize("NFC", name)).strip()
+    return title[:1].upper() + title[1:]
+
+
+def has_images(path):
+    return any(os.path.splitext(f)[1].lower() in IMAGE_EXT and visible(f) for f in os.listdir(path))
+
+
+def gallery_sources(drive):
+    """Every folder with photos is a gallery: galleries/<Name>/ and any top-level folder
+    except stories/ and visual/. Photos lying loose in the top folder make a gallery "Photos"."""
+    sources = [(name, os.path.join(drive, "galleries", name))
+               for name in subfolders(os.path.join(drive, "galleries"))]
+    sources += [(name, os.path.join(drive, name)) for name in subfolders(drive)
+                if name.lower() not in ("galleries", "stories", "visual")]
+    if os.path.isdir(drive) and has_images(drive):
+        sources.append(("Photos", drive))
+    return [(name, src) for name, src in sources if has_images(src)]
+
+
 def apply_galleries(drive, content):
-    galleries = []
-    for name in subfolders(os.path.join(drive, "galleries")):
-        src = os.path.join(drive, "galleries", name)
+    galleries, used = [], set()
+    for name, src in gallery_sources(drive):
         fm, body = [], ""
         meta = os.path.join(src, "gallery.md")
         if os.path.isfile(meta):
             fm, body = split_front_matter(read_index(meta))
         weight = fm_get(fm, "weight")
+        ident = slugify(name) or "gallery"
+        if ident.lower() in RESERVED:
+            ident += "-photos"
+        while ident.lower() in used:
+            ident += "-2"
+        used.add(ident.lower())
         galleries.append({
             "src": src,
-            "ident": slugify(name) or "gallery",
-            "title": fm_get(fm, "title") or unicodedata.normalize("NFC", name),
+            "ident": ident,
+            "title": fm_get(fm, "title") or pretty(name),
             "order": int(weight) if weight and weight.isdigit() else 1000,
             "body": body.strip(),
         })
@@ -208,7 +241,7 @@ def apply_galleries(drive, content):
         lines += ["build:", "  publishResources: false", "---", "", g["body"], ""]
         with open(os.path.join(dst, "index.md"), "w", encoding="utf-8") as fh:
             fh.write("\n".join(lines))
-        n = copy_media(g["src"], dst, skip={"gallery.md"})
+        n = copy_media(g["src"], dst, images_only=True)
         print(f"gallery {g['ident']}: {n} photos")
 
     # The theme needs menu weights 1, 2, 3... without gaps: galleries first, then the rest.
