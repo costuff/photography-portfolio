@@ -80,5 +80,5 @@ data_token = ""
 
 # contact details shown on the Contact page
 [contact]
-email = "hello@costuff.work" # TODO: put your real address here
-instagram = "costuff" # TODO: your Instagram handle, without @
+email = "costuff.work@gmail.com"
+instagram = "" # Instagram handle without @; also add the line back in content/Contact/index.md

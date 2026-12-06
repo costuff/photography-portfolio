@@ -6,6 +6,12 @@ Used by update-site.sh on the Raspberry Pi. Standard library only.
   site-content.py newest DIR       newest file time (epoch seconds) in DIR, 0 if empty
   site-content.py hash DIR         fingerprint of the files in DIR (names, sizes, times)
   site-content.py apply DRIVE SITE writes the drive's content into the Hugo site in SITE
+  site-content.py dedupe NEW OLD    hard-links files of NEW identical to those in OLD
+  site-content.py smb-sync SHARE DIR COPY SETTLE
+                                   copies DIR of the SMB share into the local folder COPY with
+                                   smbclient (guest), fetching only new or changed files.
+                                   Exit 0 copied, 10 the folder changed less than SETTLE seconds
+                                   ago (copies nothing), 11 share not reachable.
 
 Drive layout (everything is optional):
 
@@ -22,11 +28,15 @@ import hashlib
 import os
 import re
 import shutil
+import subprocess
 import sys
+import time
 import unicodedata
 from datetime import datetime, timezone
 
-IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff"}
+IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
+SYNC_EXT = IMAGE_EXT | {".md"}          # RAW, TIFF, video etc. are never copied to the Pi
+BIG_IMAGE = 15 * 1024 * 1024
 
 
 def visible(name):
@@ -248,11 +258,116 @@ def cmd_apply(drive, site):
     apply_entries(drive, content, "visual", "series", "series")
 
 
+SMB_ENTRY = re.compile(r"^  (.+?)\s+([A-Z]*)\s+(\d+)\s+(\w{3} \w{3} +\d+ \d\d:\d\d:\d\d \d{4})$")
+
+
+def smbclient(share, folder, commands):
+    # -D: start in that folder, and stop with an error if it does not exist
+    cmd = ["smbclient", share, "-U", os.environ.get("SMB_USER", "guest%"), "-m", "SMB3", "-D", folder]
+    return subprocess.run(cmd, input="\n".join(commands) + "\n", capture_output=True,
+                          text=True, timeout=600)
+
+
+def parse_listing(text, base):
+    """smbclient 'recurse ON; ls' output -> {relative path: (size, mtime)}, dirs excluded."""
+    base = base.strip("\\/").replace("/", "\\").lower()
+    files, folder = {}, ""
+    for line in text.splitlines():
+        if line.startswith("\\"):
+            folder = line.strip().strip("\\")
+            if folder.lower().startswith(base):
+                folder = folder[len(base):].strip("\\")
+            continue
+        m = SMB_ENTRY.match(line)
+        if not m or "D" in m.group(2):
+            continue
+        rel = "/".join(p for p in folder.split("\\") if p) + "/" + m.group(1) if folder else m.group(1)
+        if all(visible(part) for part in rel.split("/")) \
+                and os.path.splitext(rel)[1].lower() in SYNC_EXT:
+            mtime = time.mktime(time.strptime(re.sub(" +", " ", m.group(4)), "%a %b %d %H:%M:%S %Y"))
+            files[unicodedata.normalize("NFC", rel)] = (int(m.group(3)), int(mtime))
+    return files
+
+
+def cmd_smb_sync(share, folder, copy, settle):
+    res = smbclient(share, folder, ["recurse ON", "ls"])
+    if res.returncode != 0 or "NT_STATUS_" in res.stdout + res.stderr:
+        print((res.stderr or res.stdout).strip().splitlines()[-1:], file=sys.stderr)
+        sys.exit(11)
+    remote = parse_listing(res.stdout, folder)
+    newest = max((m for _, m in remote.values()), default=0)
+    if time.time() - newest < int(settle):
+        sys.exit(10)
+
+    os.makedirs(copy, exist_ok=True)
+    local = {}
+    for path in walk_files(copy):
+        st = os.stat(path)
+        local[unicodedata.normalize("NFC", os.path.relpath(path, copy))] = (st.st_size, int(st.st_mtime))
+    fetch = sorted(rel for rel, meta in remote.items() if local.get(rel) != meta)
+    for rel in fetch:
+        size = remote[rel][0]
+        if size > BIG_IMAGE:
+            print(f"warning: {rel} is {size / 1048576:.0f} MB, export it smaller (2500 px long edge)",
+                  file=sys.stderr)
+    for rel in set(local) - set(remote):
+        os.remove(os.path.join(copy, rel))
+
+    if fetch:
+        cmds = []
+        for rel in fetch:
+            if '"' in rel:
+                print(f"skip {rel}: name contains a quote", file=sys.stderr)
+                continue
+            dst = os.path.join(copy, rel)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            cmds.append(f'get "{rel.replace("/", chr(92))}" "{dst}.part"')
+        res = smbclient(share, folder, cmds)
+        for rel in fetch:
+            dst = os.path.join(copy, rel)
+            if os.path.exists(dst + ".part") and os.path.getsize(dst + ".part") == remote[rel][0]:
+                os.replace(dst + ".part", dst)
+                os.utime(dst, (remote[rel][1], remote[rel][1]))
+            else:
+                print(f"could not fetch {rel}", file=sys.stderr)
+                if os.path.exists(dst + ".part"):
+                    os.remove(dst + ".part")
+                sys.exit(11)
+    # remove folders that became empty
+    for dirpath, _, _ in sorted(os.walk(copy), key=lambda w: -len(w[0])):
+        if dirpath != copy and not os.listdir(dirpath):
+            os.rmdir(dirpath)
+    print(f"{len(remote)} files on the drive, {len(fetch)} fetched")
+
+
+def cmd_dedupe(new, old):
+    """Hard-links files of NEW that are identical to the same file in OLD, so two
+    releases share their photos on disk instead of storing them twice."""
+    import filecmp
+    saved = 0
+    for path in walk_files(new):
+        other = os.path.join(old, os.path.relpath(path, new))
+        try:
+            if os.path.isfile(other) and os.path.getsize(other) == os.path.getsize(path) \
+                    and filecmp.cmp(path, other, shallow=False):
+                saved += os.path.getsize(path)
+                tmp = path + ".lnk"
+                os.link(other, tmp)
+                os.replace(tmp, path)
+        except OSError:
+            pass
+    print(f"shared {saved / 1048576:.1f} MB with the previous version")
+
+
 def main(argv):
     if len(argv) == 3 and argv[1] == "newest":
         cmd_newest(argv[2])
     elif len(argv) == 3 and argv[1] == "hash":
         cmd_hash(argv[2])
+    elif len(argv) == 4 and argv[1] == "dedupe":
+        cmd_dedupe(argv[2], argv[3])
+    elif len(argv) == 6 and argv[1] == "smb-sync":
+        cmd_smb_sync(*argv[2:])
     elif len(argv) == 4 and argv[1] == "apply":
         cmd_apply(argv[2], argv[3])
     else:

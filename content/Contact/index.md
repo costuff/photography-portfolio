@@ -16,5 +16,4 @@ build:
 
 <ul class="contactLinks">
   <li>Email: <a href="mailto:{{< param contact.email >}}">{{< param contact.email >}}</a></li>
-  <li>Instagram: <a href="https://instagram.com/{{< param contact.instagram >}}">@{{< param contact.instagram >}}</a></li>
 </ul>
