@@ -1,5 +1,6 @@
 # The Mac mini's 8TB drive (share ExtHDD-8TB), as guest and READ-ONLY.
 # The site only reads Photography/Website inside it. Installed by enable-drive.sh.
+# vers=3.02: macOS refuses guest logins over SMB 3.1.1 ("Dialect not supported").
 [Unit]
 Description=Mac mini drive ExtHDD-8TB (read-only, guest)
 Wants=network-online.target
@@ -9,5 +10,5 @@ After=network-online.target tailscaled.service
 What=//100.87.181.107/ExtHDD-8TB
 Where=/mnt/exthdd
 Type=cifs
-Options=ro,guest,username=guest,vers=3.1.1,uid=photosite,gid=photosite,file_mode=0444,dir_mode=0555,iocharset=utf8,soft,nofail,_netdev
+Options=ro,guest,username=guest,vers=3.02,uid=photosite,gid=photosite,file_mode=0444,dir_mode=0555,iocharset=utf8,soft,nofail,_netdev
 TimeoutSec=30
