@@ -1,0 +1,51 @@
+name: Release site
+
+# A major version tag (v1.0.0, v2.0.0, ...) builds the site and attaches it to a
+# GitHub Release as site.tar.gz. The Raspberry Pi checks for a new release every
+# few minutes and swaps it in (see deploy/pi).
+on:
+  push:
+    tags:
+      - 'v[0-9]+.0.0'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to (re)build and release, e.g. v1.0.0'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      HUGO_VERSION: 0.152.2
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Install Hugo
+        run: |
+          wget -q -O hugo.deb https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb
+          sudo dpkg -i hugo.deb
+      - name: Build
+        run: hugo --gc --minify
+      - name: Package
+        run: |
+          echo "$TAG" > public/VERSION
+          tar -czf site.tar.gz -C public .
+          sha256sum site.tar.gz | cut -d' ' -f1 > site.tar.gz.sha256
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" site.tar.gz site.tar.gz.sha256 --clobber
+          else
+            gh release create "$TAG" site.tar.gz site.tar.gz.sha256 --title "$TAG" --generate-notes --latest
+          fi

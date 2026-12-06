@@ -1,0 +1,20 @@
+# Caddy gets and renews the HTTPS certificate for costuff.work by itself.
+# Needs ports 80 and 443 forwarded from the router to the Pi, and the domain's
+# A/AAAA records pointing at your home IP. Using Cloudflare Tunnel instead?
+# Replace the first line with  :8080  and point the tunnel at http://localhost:8080
+costuff.work, www.costuff.work {
+	root * /srv/photo-site/current
+	encode zstd gzip
+	file_server
+	handle_errors {
+		rewrite * /404.html
+		file_server
+	}
+	@assets path *.webp *.jpg *.js *.css *.woff2
+	header @assets Cache-Control "public, max-age=604800"
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}

@@ -1,0 +1,9 @@
+[Unit]
+Description=Fetch the latest photo site release
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=photosite
+ExecStart=/usr/local/bin/update-site.sh
