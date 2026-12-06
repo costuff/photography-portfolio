@@ -1,0 +1,11 @@
+# Connects to the drive when the updater looks at it, disconnects when idle.
+# If the Mac mini is off, the updater keeps the last copy it made.
+[Unit]
+Description=Mac mini drive ExtHDD-8TB (on demand)
+
+[Automount]
+Where=/mnt/exthdd
+TimeoutIdleSec=10min
+
+[Install]
+WantedBy=multi-user.target

@@ -1,5 +1,5 @@
 [Unit]
-Description=Fetch the latest photo site release
+Description=Update the photo site (new release or new content on the drive)
 Wants=network-online.target
 After=network-online.target
 
@@ -7,3 +7,6 @@ After=network-online.target
 Type=oneshot
 User=photosite
 ExecStart=/usr/local/bin/update-site.sh
+# the first build with many photos can take a while on the Pi
+TimeoutStartSec=1h
+Nice=10
