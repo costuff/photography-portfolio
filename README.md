@@ -2,35 +2,18 @@
 
 Το site στο https://costuff.work. Φτιαγμένο με [Hugo](https://gohugo.io) και μια προσαρμοσμένη έκδοση του theme [Bridget](https://github.com/Sped0n/bridget) στο `themes/bridget`. Self-hosted σε Raspberry Pi στο σπίτι. Δες «Δημοσίευση» πιο κάτω.
 
-## Τι έχει
+## Περιεχόμενο
 
-| Σελίδα | Τι είναι | Φάκελος |
-|---|---|---|
-| Greece, Utrecht | Galleries. Όταν ανοίγεις μια φωτογραφία, φαίνονται ISO, f, ταχύτητα, mm | `content/Greece/` κ.λπ. |
-| Stories | Κείμενα, με ή χωρίς φωτογραφίες | `content/writing/<όνομα>/` |
-| Visual | Visual stories: σειρά φωτογραφιών με λίγες γραμμές κειμένου ανάμεσα | `content/series/<όνομα>/` |
-| About | Λίγα λόγια, gear, το Pushed B&W recipe | `content/About/index.md` |
-| Contact | Email, Instagram (ρυθμίζονται στο `config/_default/params.toml`) | `content/Contact/index.md` |
+**Φωτογραφίες, galleries, ιστορίες, visual stories, πρόχειρα: όλα στον
+[Οδηγό περιεχομένου](docs/content-guide.md).** Είναι ο μόνος οδηγός. Το ίδιο κείμενο υπάρχει και δίπλα στις
+φωτογραφίες σου, ως `HOWTO.md` στον φάκελο `Photography/Website` του δίσκου, μαζί με φακέλους `example-…`
+που δείχνουν κάθε δυνατότητα στην πράξη.
 
-## Export από Lightroom Classic
+Όταν αλλάζεις τον οδηγό: άλλαξε το `docs/content-guide.md` και τρέξε `deploy/publish-guide.sh`
+για να ενημερωθεί και το `HOWTO.md` στον δίσκο.
 
-- File Settings: JPEG, Quality 80, sRGB
-- Image Sizing: Long Edge 2500 px
-- **Metadata: All Except Camera Raw Info.** Χωρίς αυτό χάνονται τα ISO/f/shutter και δεν εμφανίζονται στο site.
-- Ονόματα αρχείων `01.jpg`, `02.jpg`… γιατί η σειρά ακολουθεί το όνομα.
-
-## Νέο gallery
-
-Αντέγραψε τον φάκελο `content/Utrecht/` και άλλαξε στο `index.md` τα `url`, `identifier` (ίδιο με το όνομα του φακέλου) και `title`. Τα `weight` του μενού πρέπει να είναι 1, 2, 3… χωρίς κενά, οπότε μετακίνησε και τα υπόλοιπα.
-
-## Νέο story / visual story
-
-```bash
-hugo new content writing/nychterini-volta/index.md
-hugo new content series/sunday-market/index.md
-```
-
-Βάλε τις φωτογραφίες στον ίδιο φάκελο με το `index.md`. Μέσα στο κείμενο: `{{</* photo src="01.jpg" caption="..." */>}}`. Για visual story γράφεις τη σειρά των καρέ στο `frames:`. Όταν είναι έτοιμο, σβήσε το `draft: true`.
+Στο repo μένουν μόνο ό,τι δεν είναι περιεχόμενο του δίσκου: About (`content/About/index.md`),
+Contact (`content/Contact/index.md`, email στο `config/_default/params.toml`), σχέδιο και ρυθμίσεις.
 
 ## Τοπική προεπισκόπηση
 
@@ -72,48 +55,19 @@ sudo ./install.sh
 - **Cloudflare Tunnel (προτείνεται):** δεν ανοίγεις πόρτες στο router και δεν φαίνεται η IP του σπιτιού. Το domain πρέπει να είναι στο Cloudflare DNS. Στο `Caddyfile` αλλάζεις την πρώτη γραμμή σε `:8080` και στρέφεις το tunnel στο `http://localhost:8080`.
 - **Port forwarding:** 80 και 443 από το router προς το Pi, A record του costuff.work στην IP σου (με dynamic DNS αν αλλάζει). Ο Caddy βγάζει μόνος του το HTTPS certificate.
 
-## Φωτογραφίες και ιστορίες από τον δίσκο
+## Περιεχόμενο από τον δίσκο (λειτουργία)
 
-Αντί να μπαίνουν οι φωτογραφίες στο git, το Pi μπορεί να τις παίρνει από τον δίσκο του Mac mini:
-share `ExtHDD-8TB`, φάκελος `Photography/Website`. Το Pi τον διαβάζει σαν guest με `smbclient`
-και **δεν γράφει ποτέ** στον δίσκο. Γράφεις και αντιγράφεις εκεί από το Finder. Ούτε git ούτε tag.
+Το Pi παίρνει το περιεχόμενο από τον δίσκο του Mac mini: share `ExtHDD-8TB`, φάκελος `Photography/Website`,
+σαν guest με `smbclient`, και **δεν γράφει ποτέ** στον δίσκο. Τι μπαίνει στον φάκελο: [Οδηγός περιεχομένου](docs/content-guide.md).
 
-Παίρνει μόνο `.jpg` `.jpeg` `.png` `.webp` και `.md`. RAW (`.DNG`), TIFF, βίντεο κ.λπ. αγνοούνται,
-οπότε δεν πειράζει αν μείνουν στον φάκελο. Βάζε όμως export για web (2500 px, ~1 MB):
-για φωτογραφία πάνω από 15 MB γράφει προειδοποίηση στο log.
-
-```
-Photography/Website/
-  Greece/01.jpg, 02.jpg …               κάθε φάκελος με φωτογραφίες γίνεται gallery στο μενού
-  Greece/gallery.md                     προαιρετικό: title, weight (σειρά στο μενού), κείμενο
-  01.jpg …                              φωτογραφίες σκέτες στο Website/ → gallery «Photos»
-  stories/nychterini-volta/story.md     κείμενο + οι φωτογραφίες του στον ίδιο φάκελο
-  visual/sunday-market/story.md         visual story + τα καρέ του
-  _drafts/                              δεν δημοσιεύεται ποτέ
-```
-
-`story.md`: ό,τι θες στην αρχή, όλα προαιρετικά (χωρίς title παίρνει το όνομα του φακέλου, χωρίς date την ημερομηνία του αρχείου):
-
-```markdown
----
-title: Νυχτερινή βόλτα
-date: 2026-11-20
-place: Utrecht
-description: Μια πρόταση για τη λίστα
-cover: 01.jpg
----
-
-Το κείμενο. Φωτογραφία μέσα στο κείμενο:
-
-{{< photo src="01.jpg" caption="Λεζάντα" >}}
-```
-
-Για visual story μπαίνει και `frames:` όπως στο `archetypes/series.md`, αλλιώς δείχνει όλες τις φωτογραφίες κατά όνομα.
-Αν υπάρχει έστω ένα gallery στον δίσκο, τα galleries του δίσκου αντικαθιστούν τα Greece/Utrecht του repo. Stories, Visual, About, Contact μένουν μετά στο μενού.
+Κρατάει μόνο `.jpg` `.jpeg` `.png` `.webp` και `.md` (όχι RAW/TIFF/βίντεο). Τα πρωτότυπα της μηχανής γίνονται
+αντίγραφο εργασίας έως 3000 px, JPEG q90, με όλο το EXIF (Pillow), οπότε το Pi δεν κρατάει τα 13 MB.
+Οι αλλαγές ελέγχονται με το μέγεθος και την ώρα του πρωτότυπου (`drive-copy/.manifest.json`), άρα τίποτα
+δεν ξανακατεβαίνει ούτε ξαναμικραίνει χωρίς λόγο.
 
 Πώς δουλεύει: κάθε 2 λεπτά ο updater παίρνει τη λίστα των αρχείων από τον δίσκο. Όταν κάτι άλλαξε και ο φάκελος
 έχει μείνει ήσυχος για 2 λεπτά (για να μη χτίσει μισοαντιγραμμένα αρχεία), κατεβάζει **μόνο** τα νέα ή αλλαγμένα αρχεία
-στο αντίγραφό του (και σβήνει όσα έσβησες), παίρνει τον κώδικα του τελευταίου release tag, χτίζει με Hugo και αλλάζει
+στο αντίγραφό του, τα μικραίνει (και σβήνει όσα έσβησες), παίρνει τον κώδικα του τελευταίου release tag, χτίζει με Hugo και αλλάζει
 έκδοση ατομικά. Οι μικρότερες εκδόσεις των φωτογραφιών κρατιούνται, οπότε σε κάθε build μετατρέπονται μόνο οι καινούργιες. Η έκδοση λέγεται π.χ. `v1.0.0+3f9a1c2b7d` (tag + αποτύπωμα του περιεχομένου).
 Νέο tag στο GitHub ξαναχτίζει με το ίδιο περιεχόμενο. Αν το Mac mini είναι κλειστό, το site μένει όπως ήταν
 και χτίζεται από το τελευταίο αντίγραφο. Αν το build αποτύχει (π.χ. `photo` με αρχείο που δεν υπάρχει),
@@ -130,10 +84,9 @@ cd deploy/pi && sudo ./install.sh && sudo ./enable-drive.sh
 
 ### Χώρος στο Pi
 
-Όλα είναι στο `DATA_DIR` (στο `/etc/photo-site.conf`, αρχικά `/srv/photo-site`): `drive-copy/` (οι φωτογραφίες σου, όπως
-στον δίσκο), `hugo-resources/` (οι μικρότερες εκδόσεις), `releases/` (οι 2 τελευταίες εκδόσεις του site, που μοιράζονται
+Όλα είναι στο `DATA_DIR` (στο `/etc/photo-site.conf`, αρχικά `/srv/photo-site`): `drive-copy/` (οι φωτογραφίες σου, έως 3000 px), `hugo-resources/` (οι μικρότερες εκδόσεις), `releases/` (οι 2 τελευταίες εκδόσεις του site, που μοιράζονται
 με hard links ό,τι είναι ίδιο), `code/`. Μετά από κάθε build το log γράφει πόσο χώρο πιάνουν.
-Χοντρικά: ~1 MB ανά φωτογραφία στο αντίγραφο + ~0.5 MB για τις μικρότερες εκδόσεις. 10.000 φωτογραφίες ≈ 15 GB.
+Χοντρικά: ~1,2 MB ανά φωτογραφία στο αντίγραφο + ~0,5 MB για τις εκδόσεις του site. 1.000 φωτογραφίες ≈ 1,7 GB, 10.000 ≈ 17 GB.
 
 Μεταφορά σε εξωτερικό δίσκο (π.χ. USB SSD στο `/mnt/ssd`):
 

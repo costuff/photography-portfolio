@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 apt-get update
-apt-get install -y curl jq caddy git rsync python3
+apt-get install -y curl jq caddy git rsync python3 python3-pil
 
 id photosite >/dev/null 2>&1 || useradd --system --home /srv/photo-site --shell /usr/sbin/nologin photosite
 mkdir -p /srv/photo-site/releases

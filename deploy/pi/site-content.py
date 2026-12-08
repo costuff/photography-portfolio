@@ -26,6 +26,7 @@ Files and folders starting with "." or "_" are ignored.
 """
 
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -36,8 +37,7 @@ import unicodedata
 from datetime import datetime, timezone
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
-SYNC_EXT = IMAGE_EXT | {".md"}          # RAW, TIFF, video etc. are never copied to the Pi
-BIG_IMAGE = 15 * 1024 * 1024
+SYNC_EXT = IMAGE_EXT | {".md"}          # RAW (.DNG), TIFF, video etc. are never copied to the Pi
 
 
 def visible(name):
@@ -252,6 +252,11 @@ def apply_galleries(drive, content):
     return len(galleries), pages
 
 
+def lower_image_ext(text):
+    """Photos are copied with lower-case extensions, so "R0000004.JPG" in a story must match."""
+    return re.sub(r"\.(jpe?g|png|webp)\b", lambda m: m.group(0).lower(), text, flags=re.IGNORECASE)
+
+
 def apply_entries(drive, content, kind, section, layout):
     count = 0
     for name in subfolders(os.path.join(drive, kind)):
@@ -274,7 +279,7 @@ def apply_entries(drive, content, kind, section, layout):
             shutil.rmtree(dst)
         os.makedirs(dst)
         with open(os.path.join(dst, "index.md"), "w", encoding="utf-8") as fh:
-            fh.write("\n".join(["---", *fm, *extra, "---", "", body.strip(), ""]))
+            fh.write(lower_image_ext("\n".join(["---", *fm, *extra, "---", "", body.strip(), ""])))
         copy_media(src, dst, skip={"story.md"})
         count += 1
     if count:
@@ -322,6 +327,32 @@ def parse_listing(text, base):
     return files
 
 
+WORKING_EDGE = 3000   # the Pi keeps photos at most this big (long edge); the site uses up to 2500
+
+
+def shrink(path):
+    """Camera original -> working copy: at most WORKING_EDGE px, JPEG q90, EXIF and colour
+    profile kept (the orientation tag too, Hugo rotates when it builds). Needs Pillow."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return False
+    with Image.open(path) as im:
+        if im.format not in ("JPEG", "PNG", "WEBP") or max(im.size) <= WORKING_EDGE:
+            return False
+        fmt, extra = im.format, {}
+        for key in ("exif", "icc_profile"):
+            if im.info.get(key):
+                extra[key] = im.info[key]
+        im.thumbnail((WORKING_EDGE, WORKING_EDGE), Image.LANCZOS)
+        if fmt in ("JPEG", "WEBP"):
+            extra["quality"] = 90
+        tmp = path + ".small"
+        im.save(tmp, fmt, **extra)
+    os.replace(tmp, path)
+    return True
+
+
 def cmd_smb_sync(share, folder, copy, settle):
     for attempt in range(3):  # a sleeping disk or a busy network can time out once
         res = smbclient(share, folder, ["recurse ON", "ls"])
@@ -337,20 +368,22 @@ def cmd_smb_sync(share, folder, copy, settle):
     if time.time() - newest < int(settle):
         sys.exit(10)
 
+    # The copy holds smaller working versions, so changes are tracked against what the
+    # drive had (size + time of the original), kept in .manifest.json.
     os.makedirs(copy, exist_ok=True)
-    local = {}
-    for path in walk_files(copy):
-        st = os.stat(path)
-        local[unicodedata.normalize("NFC", os.path.relpath(path, copy))] = (st.st_size, int(st.st_mtime))
-    fetch = sorted(rel for rel, meta in remote.items() if local.get(rel) != meta)
-    for rel in fetch:
-        size = remote[rel][0]
-        if size > BIG_IMAGE:
-            print(f"warning: {rel} is {size / 1048576:.0f} MB, export it smaller (2500 px long edge)",
-                  file=sys.stderr)
-    for rel in set(local) - set(remote):
+    manifest_path = os.path.join(copy, ".manifest.json")
+    try:
+        with open(manifest_path, encoding="utf-8") as fh:
+            manifest = {k: tuple(v) for k, v in json.load(fh).items()}
+    except (OSError, ValueError):
+        manifest = {}
+    local = {unicodedata.normalize("NFC", os.path.relpath(p, copy)) for p in walk_files(copy)}
+    fetch = sorted(rel for rel, meta in remote.items() if rel not in local or manifest.get(rel) != meta)
+    for rel in local - set(remote):
         os.remove(os.path.join(copy, rel))
+        manifest.pop(rel, None)
 
+    shrunk = 0
     if fetch:
         cmds = []
         for rel in fetch:
@@ -360,22 +393,35 @@ def cmd_smb_sync(share, folder, copy, settle):
             dst = os.path.join(copy, rel)
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             cmds.append(f'get "{rel.replace("/", chr(92))}" "{dst}.part"')
-        res = smbclient(share, folder, cmds)
+        smbclient(share, folder, cmds)
         for rel in fetch:
             dst = os.path.join(copy, rel)
-            if os.path.exists(dst + ".part") and os.path.getsize(dst + ".part") == remote[rel][0]:
-                os.replace(dst + ".part", dst)
-                os.utime(dst, (remote[rel][1], remote[rel][1]))
-            else:
+            if not (os.path.exists(dst + ".part") and os.path.getsize(dst + ".part") == remote[rel][0]):
                 print(f"could not fetch {rel}", file=sys.stderr)
                 if os.path.exists(dst + ".part"):
                     os.remove(dst + ".part")
+                save_manifest(manifest_path, manifest)
                 sys.exit(11)
+            if os.path.splitext(rel)[1].lower() in IMAGE_EXT:
+                try:
+                    shrunk += shrink(dst + ".part")
+                except OSError as err:
+                    print(f"could not read {rel} as a photo: {err}", file=sys.stderr)
+            os.replace(dst + ".part", dst)
+            os.utime(dst, (remote[rel][1], remote[rel][1]))
+            manifest[rel] = remote[rel]
+    save_manifest(manifest_path, {k: v for k, v in manifest.items() if k in remote})
     # remove folders that became empty
     for dirpath, _, _ in sorted(os.walk(copy), key=lambda w: -len(w[0])):
         if dirpath != copy and not os.listdir(dirpath):
             os.rmdir(dirpath)
-    print(f"{len(remote)} files on the drive, {len(fetch)} fetched")
+    print(f"{len(remote)} files on the drive, {len(fetch)} fetched, {shrunk} made smaller")
+
+
+def save_manifest(path, manifest):
+    with open(path + ".tmp", "w", encoding="utf-8") as fh:
+        json.dump(manifest, fh, ensure_ascii=False, sort_keys=True)
+    os.replace(path + ".tmp", path)
 
 
 def cmd_dedupe(new, old):
