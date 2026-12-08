@@ -267,7 +267,9 @@ def apply_entries(drive, content, kind, section, layout):
             continue
         fm, body = split_front_matter(read_index(story))
         fm = [line for line in fm if not re.match(r"^layout\s*:", line)]
-        extra = [f"layout: {layout}"]
+        # never publish the photo files themselves, only the resized versions Hugo makes
+        fm = [line for line in fm if not re.match(r"^(build|  publishResources)\s*:", line)]
+        extra = [f"layout: {layout}", "build:", "  publishResources: false"]
         if not fm_has(fm, "title"):
             title = re.sub(r"[-_]+", " ", unicodedata.normalize("NFC", name)).strip()
             extra.append(f"title: {quote(title[:1].upper() + title[1:])}")
@@ -377,6 +379,10 @@ def cmd_smb_sync(share, folder, copy, settle):
             manifest = {k: tuple(v) for k, v in json.load(fh).items()}
     except (OSError, ValueError):
         manifest = {}
+    for dirpath, _, filenames in os.walk(copy):  # leftovers of an interrupted run
+        for f in filenames:
+            if f.endswith((".part", ".small")):
+                os.remove(os.path.join(dirpath, f))
     local = {unicodedata.normalize("NFC", os.path.relpath(p, copy)) for p in walk_files(copy)}
     fetch = sorted(rel for rel, meta in remote.items() if rel not in local or manifest.get(rel) != meta)
     for rel in local - set(remote):

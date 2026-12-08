@@ -39,6 +39,11 @@ if [ "$code" = 404 ]; then log "no release yet: push a tag like v1.0.0"; exit 0;
 tag="$(printf '%s' "$json" | jq -r '.tag_name')"
 [ -n "$tag" ] && [ "$tag" != "null" ] || { log "no release found"; exit 0; }
 
+mkdir -p "$DATA_DIR"
+# one update at a time (the timer and a manual run must not share the copy of the drive)
+exec 9>"$DATA_DIR/.lock"
+flock -n 9 || { log "another update is running, skipping"; exit 0; }
+
 current="$(cat "$ROOT/current/VERSION" 2>/dev/null || true)"
 releases="$DATA_DIR/releases"
 mkdir -p "$releases"
